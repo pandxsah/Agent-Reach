@@ -1,0 +1,33 @@
+name: Operon Creator Discovery
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/operon-discovery.yml']
+
+permissions:
+  contents: read
+concurrency:
+  group: operon-creator-discovery
+  cancel-in-progress: false
+
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPERON_FUNCTIONS_URL: https://jiauuxgpzppdngzbvcbg.supabase.co/functions/v1
+      DISCOVERY_WORKER_TOKEN: ${{ secrets.DISCOVERY_WORKER_TOKEN }}
+    steps:
+      - name: Check worker credentials
+        run: |
+          if [ -z "$DISCOVERY_WORKER_TOKEN" ]; then
+            echo "::error::Set the DISCOVERY_WORKER_TOKEN repository secret to the existing Supabase worker token."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install .
+      - run: python operon_worker/worker.py
